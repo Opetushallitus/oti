@@ -18,22 +18,6 @@
 (defn- db-date->str [date]
   (-> date (.toLocalDate) (.format formatter)))
 
-(def ^:private diploma-contents
-  {:fi {:title "Tutkinto käsittää seuraavat sisältöalueet:"
-        :items ["Opetustoimen lainsäädäntö"
-                "Pedagoginen johtaminen (normiperustainen)"
-                "Oppilaitosjohtamisen erityisteemat"
-                "Yleishallinto, julkisuus ja tietosuoja"
-                "Opetustoimen rahoitusjärjestelmä"
-                "Henkilöstöjohtaminen (normiperustainen)"]}
-   :sv {:title "Examen behandlar följande ämnesområden:"
-        :items ["Lagstiftningen inom undervisningsväsendet"
-                "Pedagogiskt ledarskap (normbaserat)"
-                "Specialteman inom ledarskap i läroanstalterna"
-                "Allmän förvaltning, offentlighet och dataskydd"
-                "Undervisningsväsendets finansieringssystem"
-                "Personalledning (normbaserad)"]}})
-
 (defn- diploma [localisation {:keys [etunimet sukunimi hetu language diploma]} signer]
   [:div.diploma
    [:h1 (t localisation language "diploma")]
@@ -42,12 +26,11 @@
     [:span.name (str etunimet " " sukunimi)]
     [:span.hetu (str "(" hetu ")")]]
    [:div.description (t localisation language "diploma-description")]
-   (let [{:keys [title items]} (get diploma-contents (keyword language))]
-     [:div.content
-      [:div.title title]
-      [:ul.sections
-       (for [item items]
-         [:li item])]])
+   [:div.content
+    [:div.title (t localisation language "diploma-contains")]
+    [:ul.sections
+     (for [id (range 1 7)]
+       [:li (t localisation language (str "diploma-content-" id))])]]
    [:div.place-and-date
     [:span.place (t localisation language "in-helsinki")]
     [:span.date (db-date->str (:date diploma))]]
