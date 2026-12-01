@@ -1,6 +1,6 @@
 (ns oti.util.logging.audit
   (:import (fi.vm.sade.auditlog Audit Logger ApplicationType User Operation Target$Builder Changes$Builder)
-           (com.google.gson JsonParser)
+           (com.google.gson JsonParser JsonObject)
            (org.ietf.jgss Oid)
            (java.net InetAddress))
   (:require [clojure.data :as data]
@@ -47,7 +47,7 @@
              :create (reify Operation (name [this] "CREATE"))
              :delete (reify Operation (name [this] "DELETE"))
              :update (reify Operation (name [this] "UPDATE"))
-             (IllegalArgumentException. "Unknown or missing operation type."))
+             (throw (IllegalArgumentException. "Unknown or missing operation type.")))
         on (condp = on
              :exam          "EXAM"
              :exam-session  "EXAM_SESSION"
@@ -69,8 +69,8 @@
           (.setField "participant" (get participant :oidHenkilo))
           (.setField "message" msg))
         changes (.build (doto (Changes$Builder.)
-          (.removed removed)
-          (.added added)))]
+          (.removed ^JsonObject removed)
+          (.added ^JsonObject added)))]
     (when-not (nil? ids)
       (doseq [[k v] ids]
         (-> targetBuilder (.setField (name k) (str v)))))
