@@ -247,11 +247,9 @@
 
 (s/def ::participant-ids (s/and set? (s/coll-of ::id) not-empty))
 (s/def ::signer ::non-blank-string)
-(s/def ::signer-title ::i18n-string)
 
 (s/def ::diploma-data (s/keys :req [::participant-ids
-                                    ::signer
-                                    ::signer-title]))
+                                    ::signer]))
 
 (s/def ::module-score-id ::id)
 (s/def ::module-id ::id)

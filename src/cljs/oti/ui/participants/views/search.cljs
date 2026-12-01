@@ -64,7 +64,7 @@
        [:div.no-results "Ei hakutuloksia"]))])
 
 (defn- diploma-form [form-data]
-  (let [{::os/keys [signer signer-title]} @form-data]
+  (let [{::os/keys [signer]} @form-data]
     [:div.diploma-printing
      [:div.print-button
       [:button {:on-click (fn [_]
@@ -76,26 +76,15 @@
                :name "diploma-signer"
                :value signer
                :placeholder "Todistuksen allekirjoittajan nimi"
-               :on-change #(swap! form-data assoc ::os/signer (-> % .-target .-value))}]
-      [:input {:type "text"
-               :name "diploma-signer-title-fi"
-               :value (:fi signer-title)
-               :placeholder "Allekirjoittajan titteli suomeksi"
-               :on-change #(swap! form-data assoc-in [::os/signer-title :fi] (-> % .-target .-value))}]
-      [:input {:type "text"
-               :name "diploma-signer-title-sv"
-               :value (:sv signer-title)
-               :placeholder "Allekirjoittajan titteli ruotsiksi"
-               :on-change #(swap! form-data assoc-in [::os/signer-title :sv] (-> % .-target .-value))}]]]))
+               :on-change #(swap! form-data assoc ::os/signer (-> % .-target .-value))}]]]))
 
-(defn- base-panel [default-signer-title]
+(defn search-panel []
   (let [search-query (re-frame/subscribe [:participant-search-query])
         search-results (re-frame/subscribe [:participant-search-results])
         sm-names (re-frame/subscribe [:section-and-module-names])
         loading? (re-frame/subscribe [:loading?])
         diploma-form-data (r/atom #::os{:participant-ids #{}
-                                        :signer nil
-                                        :signer-title default-signer-title})]
+                                        :signer nil})]
     (fn []
       [:div.search
        [:form.search-form {:on-submit (fn [e]
@@ -127,9 +116,3 @@
           [search-result-list @search-results @sm-names diploma-form-data])]
        (when (seq @search-results)
          [diploma-form diploma-form-data])])))
-
-(defn search-panel []
-  (re-frame/dispatch [:load-default-signer-title])
-  (let [default-signer-title (re-frame/subscribe [:default-signer-title])]
-    (when (seq @default-signer-title)
-      [base-panel @default-signer-title])))
