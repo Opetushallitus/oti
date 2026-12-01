@@ -47,7 +47,7 @@
              :create (reify Operation (name [this] "CREATE"))
              :delete (reify Operation (name [this] "DELETE"))
              :update (reify Operation (name [this] "UPDATE"))
-             (IllegalArgumentException. "Unknown or missing operation type."))
+             (throw (IllegalArgumentException. "Unknown or missing operation type.")))
         on (condp = on
              :exam          "EXAM"
              :exam-session  "EXAM_SESSION"

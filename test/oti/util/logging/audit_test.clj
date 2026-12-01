@@ -89,4 +89,8 @@
 
 (deftest invalid-arguments-throw
   (is (thrown? IllegalArgumentException (audit-entries {:app :admin :op :create :on :unknown})))
-  (is (thrown? IllegalArgumentException (audit-entries {:app :unknown :op :create}))))
+  (is (thrown? IllegalArgumentException (audit-entries {:app :unknown :op :create})))
+  (is (thrown-with-msg? IllegalArgumentException #"Unknown or missing operation type"
+                        (audit-entries {:app :admin :op :unknown})))
+  (is (thrown-with-msg? IllegalArgumentException #"Unknown or missing operation type"
+                        (audit-entries {:app :admin}))))
