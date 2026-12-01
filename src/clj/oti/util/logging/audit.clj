@@ -1,6 +1,6 @@
 (ns oti.util.logging.audit
   (:import (fi.vm.sade.auditlog Audit Logger ApplicationType User Operation Target$Builder Changes$Builder)
-           (com.google.gson JsonParser)
+           (com.google.gson JsonParser JsonObject)
            (org.ietf.jgss Oid)
            (java.net InetAddress))
   (:require [clojure.data :as data]
@@ -68,9 +68,9 @@
           (.setField "id" (str id))
           (.setField "participant" (get participant :oidHenkilo))
           (.setField "message" msg))
-        changes (.build (cond-> (Changes$Builder.)
-          (some? removed) (.removed ^com.google.gson.JsonElement removed)
-          (some? added)   (.added ^com.google.gson.JsonElement added)))]
+        changes (.build (doto (Changes$Builder.)
+          (.removed ^JsonObject removed)
+          (.added ^JsonObject added)))]
     (when-not (nil? ids)
       (doseq [[k v] ids]
         (-> targetBuilder (.setField (name k) (str v)))))

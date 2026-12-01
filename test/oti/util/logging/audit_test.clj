@@ -37,12 +37,12 @@
 (deftest create-logs-added-values
   (let [entry (audit-entry {:app :admin :op :create :after {:name "Foo"}})]
     (is (= "virkailija" (:applicationType entry)))
-    (is (= [{:newValue "{\"name\":\"Foo\"}"}] (:changes entry)))))
+    (is (= [{:fieldName "name" :newValue "Foo"}] (:changes entry)))))
 
 (deftest delete-logs-removed-values
   (let [entry (audit-entry {:app :admin :op :delete :before {:name "Foo"}})]
     (is (= "DELETE" (:operation entry)))
-    (is (= [{:oldValue "{\"name\":\"Foo\"}"}] (:changes entry)))))
+    (is (= [{:fieldName "name" :oldValue "Foo"}] (:changes entry)))))
 
 (deftest update-logs-only-changed-values
   (let [entry (audit-entry {:app :admin
@@ -50,7 +50,17 @@
                             :before {:name "Foo" :score 1}
                             :after {:name "Foo" :score 2}})]
     (is (= "UPDATE" (:operation entry)))
-    (is (= [{:oldValue "{\"score\":1}"} {:newValue "{\"score\":2}"}] (:changes entry)))))
+    (is (= [{:fieldName "score" :oldValue 1 :newValue 2}] (:changes entry)))))
+
+(deftest update-logs-nested-values-as-json-strings
+  (let [entry (audit-entry {:app :admin
+                            :op :update
+                            :before {:id 1 :sections {:a {:accredited false}}}
+                            :after {:id 1 :sections {:a {:accredited true}}}})]
+    (is (= [{:fieldName "sections"
+             :oldValue "{\"a\":{\"accredited\":false}}"
+             :newValue "{\"a\":{\"accredited\":true}}"}]
+           (:changes entry)))))
 
 (deftest update-without-changes-logs-empty-changes
   (let [entry (audit-entry {:app :admin :op :update :before {:name "Foo"} :after {:name "Foo"}})]
@@ -58,7 +68,7 @@
 
 (deftest local-date-values-are-serialized
   (let [entry (audit-entry {:app :admin :op :create :after {:date (java.time.LocalDate/of 2026 11 23)}})]
-    (is (= [{:newValue "{\"date\":\"2026-11-23\"}"}] (:changes entry)))))
+    (is (= [{:fieldName "date" :newValue "2026-11-23"}] (:changes entry)))))
 
 (deftest target-contains-participant-and-ids
   (let [entry (audit-entry {:app :participant
