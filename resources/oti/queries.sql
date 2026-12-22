@@ -344,7 +344,7 @@ WHERE order_number = :order-number AND lang = :lang
 ORDER BY section_id, session_date, registration_id, module_id;
 
 -- name: update-participant-diploma!
-UPDATE participant SET diploma_date = current_date, diploma_signer = :signer, diploma_signer_title = :title
+UPDATE participant SET diploma_date = current_date, diploma_signer = :signer
 WHERE id = :id AND diploma_date IS NULL;
 
 -- name: select-diploma-count

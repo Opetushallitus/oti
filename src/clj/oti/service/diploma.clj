@@ -18,7 +18,7 @@
 (defn- db-date->str [date]
   (-> date (.toLocalDate) (.format formatter)))
 
-(defn- diploma [localisation {:keys [etunimet sukunimi hetu language diploma]} signerinfo]
+(defn- diploma [localisation {:keys [etunimet sukunimi hetu language diploma]} signer]
   [:div.diploma
    [:h1 (t localisation language "diploma")]
    [:h2 (t localisation language "of-ot")]
@@ -28,27 +28,19 @@
    [:div.description (t localisation language "diploma-description")]
    [:div.content
     [:div.title (t localisation language "diploma-contains")]
-    [:div.module-title (t localisation language "diploma-module-administration")]
-    [:ol.sections
-     (for [id (range 1 4)]
-       [:li (t localisation language (str "diploma-module-administration-" id))])]
-    [:div.module-title (t localisation language "diploma-module-lead")]
-    [:ol.sections
-     (for [id (range 1 4)]
-       [:li (t localisation language (str "diploma-module-lead-" id))])]]
+    [:ul.sections
+     (for [id (range 1 7)]
+       [:li (t localisation language (str "diploma-content-" id))])]]
    [:div.place-and-date
     [:span.place (t localisation language "in-helsinki")]
     [:span.date (db-date->str (:date diploma))]]
    [:div.signature
-    [:div.signer
-     (:signer signerinfo)]
-    [:div.signer-title
-     [:span.title (get (get signerinfo :title ) language)]]]])
+    [:div.signer signer]]])
 
-(defn- diplomas [{:keys [localisation]} users signerinfo]
+(defn- diplomas [{:keys [localisation]} users signer]
   (-> [:div.diplomas
        (for [user users]
-         (diploma localisation user signerinfo))]
+         (diploma localisation user signer))]
       hiccup/html))
 
 (defn- write-audit-log! [old-user session new-users-by-id]
@@ -66,25 +58,20 @@
                :after new-data
                :msg "Generating participant diploma.")))
 
-(defn generate-diplomas [{:keys [db] :as config} {::os/keys [participant-ids signer signer-title]} session]
-      (let [signerinfo {:signer signer, :title signer-title}]
-      (let [users (->> (map #(user-data/participant-data config %) participant-ids)
+(defn generate-diplomas [{:keys [db] :as config} {::os/keys [participant-ids signer]} session]
+  (let [users (->> (map #(user-data/participant-data config %) participant-ids)
                    (remove nil?)
                    (filter #(not= (:filter %) :incomplete)))
         valid-ids (map :id users)]
     (if (seq users)
       (do (->> users
-               (map (fn [{:keys [id language]}] {:id id :signer signer :title (language signer-title)}))
+               (map (fn [{:keys [id]}] {:id id :signer signer}))
                (dba/update-participant-diploma-data! db))
           (let [updated-users (map #(user-data/participant-data config %) valid-ids)
                 users-by-id (reduce #(assoc %1 (:id %2) %2) {} updated-users)]
             (dorun (map #(write-audit-log! % session users-by-id) users))
-            (-> (str/replace base-html "PAGE_CONTENT" (diplomas config updated-users signerinfo))
+            (-> (str/replace base-html "PAGE_CONTENT" (diplomas config updated-users signer))
                 (resp/response)
                 (resp/header "Content-Type" "text/html; charset=utf-8"))))
       (-> (resp/not-found "Käyttäjää ei löydy tai tutkintoa ei ole suoritettu.")
-          (resp/header "Content-Type" "text/plain; charset=utf-8"))))))
-
-(defn default-signer-title [{:keys [localisation]}]
-  {:fi (t localisation :fi "diploma-signer-title")
-   :sv (t localisation :sv "diploma-signer-title")})
+          (resp/header "Content-Type" "text/plain; charset=utf-8")))))
